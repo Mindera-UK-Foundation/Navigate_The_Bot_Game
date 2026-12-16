@@ -1,0 +1,2215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Navigate the Bot — Language Reverse-Engineering Challenge</title>
+  <style>
+    :root {
+      --bg-app: #0b0f19;
+      --bg-panel: #131a29;
+      --bg-card: #182134;
+      --bg-input: #0e1422;
+      --bg-cell: #1c263b;
+      --border-subtle: #28354f;
+      --border-strong: #3b4d70;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent-blue: #0066ff;
+      --accent-orange: #ff6000;
+      --accent-cyan: #0066ff;
+      --accent-emerald: #0066ff;
+      --accent-amber: #ff6000;
+      --accent-rose: #ff6000;
+      --accent-violet: #0066ff;
+      --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      transition: background-color 0.15s ease, transform 0.08s ease, border-color 0.15s ease, opacity 0.15s ease;
+      user-select: none;
+    }
+
+    button:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Header & Level Navigation */
+    header {
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.9rem 1.25rem;
+    }
+
+    .header-inner {
+      max-width: 1340px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, rgba(0, 102, 255, 0.28), rgba(255, 96, 0, 0.22));
+      border: 1px solid rgba(0, 102, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      flex-shrink: 0;
+    }
+
+    .brand-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .brand h1 {
+      font-size: 1.1rem;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+    }
+
+    .badge-student {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 0.18rem 0.55rem;
+      border-radius: 999px;
+      background: rgba(255, 96, 0, 0.16);
+      color: #ff8c42;
+      border: 1px solid rgba(255, 96, 0, 0.45);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem;
+    }
+
+    .level-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .lvl-tab {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .lvl-tab:hover {
+      border-color: var(--border-strong);
+      color: var(--text-main);
+    }
+
+    .lvl-tab.active {
+      background: rgba(0, 102, 255, 0.2);
+      border-color: var(--accent-blue);
+      color: #7ab2ff;
+      box-shadow: 0 0 0 1px rgba(0, 102, 255, 0.32);
+    }
+
+    .solved-check {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-orange);
+      color: #ffffff;
+      font-size: 0.68rem;
+      font-weight: 900;
+    }
+
+    .btn-header-reset {
+      background: rgba(255, 96, 0, 0.15);
+      color: #ff944d;
+      border: 1px solid rgba(255, 96, 0, 0.45);
+      border-radius: 10px;
+      padding: 0.45rem 0.85rem;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .btn-header-reset:hover {
+      background: rgba(255, 96, 0, 0.28);
+      color: #fff;
+    }
+
+    /* Main 2-Column Workspace */
+    main {
+      flex: 1;
+      width: 100%;
+      max-width: 1340px;
+      margin: 0 auto;
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (min-width: 980px) {
+      main {
+        grid-template-columns: 1.02fr 1fr;
+        align-items: start;
+      }
+    }
+
+    .col-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 18px;
+      padding: 1.15rem;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Telemetry Status Bar */
+    .telemetry-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.5rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .stat-label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .stat-val.cyan { color: #5c9eff; }
+    .stat-val.emerald { color: #5c9eff; }
+    .stat-val.amber { color: #ff8533; }
+
+    /* Mission Banner */
+    .mission-box {
+      background: rgba(0, 102, 255, 0.1);
+      border: 1px solid rgba(0, 102, 255, 0.35);
+      border-radius: 12px;
+      padding: 0.65rem 0.85rem;
+      margin-bottom: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.82rem;
+    }
+
+    .mission-text {
+      color: #dbeafe;
+      font-weight: 600;
+    }
+
+    .par-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.22rem 0.55rem;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 96, 0, 0.45);
+      color: #ff8c42;
+    }
+
+    /* Sandbox Tile Painter Bar */
+    .sandbox-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+      background: rgba(0, 102, 255, 0.12);
+      border: 1px solid rgba(0, 102, 255, 0.4);
+      border-radius: 12px;
+      padding: 0.6rem 0.75rem;
+      margin-bottom: 0.9rem;
+      font-size: 0.76rem;
+    }
+
+    .sandbox-bar.visible {
+      display: flex;
+    }
+
+    .tool-btn {
+      padding: 0.32rem 0.65rem;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tool-btn.active {
+      background: var(--accent-blue);
+      color: #fff;
+      border-color: #5c9eff;
+    }
+
+    /* 6x6 Coordinate Grid Arena (Rows 0-5, Cols 0-5) */
+    .arena-wrapper {
+      position: relative;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 0.85rem;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    .col-headers {
+      display: grid;
+      grid-template-columns: 26px repeat(6, 1fr);
+      gap: 6px;
+      margin-bottom: 6px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+
+    .grid-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .grid-row {
+      display: grid;
+      grid-template-columns: 26px repeat(6, 1fr);
+      gap: 6px;
+      align-items: center;
+    }
+
+    .row-label {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-dim);
+    }
+
+    .cell {
+      aspect-ratio: 1 / 1;
+      background: var(--bg-cell);
+      border: 1px solid var(--border-subtle);
+      border-radius: 11px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .cell.sandbox-editable {
+      cursor: pointer;
+    }
+
+    .cell.sandbox-editable:hover {
+      border-color: var(--accent-blue);
+    }
+
+    .cell.visited {
+      background: rgba(0, 102, 255, 0.16);
+      border-color: rgba(0, 102, 255, 0.4);
+    }
+
+    .cell.wall {
+      background: #273248;
+      border-color: #475569;
+    }
+
+    .cell.hazard {
+      background: rgba(255, 96, 0, 0.16);
+      border-color: rgba(255, 96, 0, 0.55);
+    }
+
+    .cell.exit {
+      background: rgba(255, 96, 0, 0.2);
+      border-color: rgba(255, 96, 0, 0.75);
+      box-shadow: inset 0 0 14px rgba(255, 96, 0, 0.28);
+    }
+
+    .cell.bot-here {
+      background: rgba(0, 102, 255, 0.28);
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 18px rgba(0, 102, 255, 0.48);
+      z-index: 2;
+    }
+
+    .cell-coord {
+      position: absolute;
+      top: 4px;
+      left: 5px;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: rgba(148, 163, 184, 0.55);
+      pointer-events: none;
+    }
+
+    .trail-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: rgba(0, 102, 255, 0.7);
+    }
+
+    .tile-emoji {
+      font-size: 1.55rem;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    .bot-sprite {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      pointer-events: none;
+    }
+
+    .bot-emoji {
+      font-size: 1.55rem;
+      line-height: 1;
+      filter: drop-shadow(0 0 6px rgba(0, 102, 255, 0.8));
+    }
+
+    .bot-dir-badge {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 900;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent-blue);
+      color: #ffffff;
+      margin-bottom: 2px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
+      letter-spacing: 0.03em;
+    }
+
+    /* Arena Footer Controls (Speed & Legend) */
+    .arena-controls {
+      margin-top: 0.9rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .speed-group {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.25rem;
+    }
+
+    .speed-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      padding: 0 0.45rem;
+    }
+
+    .spd-btn {
+      padding: 0.28rem 0.55rem;
+      border-radius: 7px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .spd-btn.active {
+      background: var(--bg-card);
+      color: #66a3ff;
+      border: 1px solid rgba(0, 102, 255, 0.5);
+    }
+
+    .arena-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.74rem;
+      color: var(--text-muted);
+    }
+
+    /* Level Clear Modal Overlay */
+    .victory-overlay {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(11, 15, 25, 0.92);
+      backdrop-filter: blur(4px);
+      border-radius: 16px;
+      z-index: 20;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 1.5rem;
+    }
+
+    .victory-overlay.visible {
+      display: flex;
+    }
+
+    .victory-trophy {
+      font-size: 2.8rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .victory-overlay h3 {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--accent-orange);
+      margin-bottom: 0.3rem;
+    }
+
+    .victory-stats {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--text-main);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 0.6rem 1rem;
+      margin: 0.65rem 0 1rem;
+    }
+
+    .victory-actions {
+      display: flex;
+      gap: 0.6rem;
+    }
+
+    /* Right Column: Mission Prompt, Code Editor & Diagnostics Terminal */
+    .prototype-brief {
+      background: rgba(255, 96, 0, 0.1);
+      border: 1px solid rgba(255, 96, 0, 0.38);
+      border-radius: 12px;
+      padding: 0.75rem 0.9rem;
+      margin-bottom: 0.9rem;
+      font-size: 0.82rem;
+      color: #ffedd5;
+      line-height: 1.5;
+    }
+
+    .prototype-brief strong {
+      color: var(--accent-orange);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: block;
+      margin-bottom: 0.2rem;
+    }
+
+    .console-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+
+    .console-header h2 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .line-counter-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.25rem 0.65rem;
+      border-radius: 8px;
+      background: var(--bg-input);
+      border: 1px solid rgba(0, 102, 255, 0.45);
+      color: #66a3ff;
+    }
+
+    /* Naive English Test Probe Buttons */
+    .probes-box {
+      margin-bottom: 0.75rem;
+    }
+
+    .probes-label {
+      display: block;
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-dim);
+      margin-bottom: 0.4rem;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .probe-chip {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.36rem 0.68rem;
+      border-radius: 8px;
+      background: #192233;
+      color: #cbd5e1;
+      border: 1px dashed var(--border-strong);
+    }
+
+    .probe-chip:hover {
+      background: #233047;
+      border-color: var(--accent-orange);
+      color: #ff9e66;
+    }
+
+    /* Multi-line Code Editor with Line Numbers */
+    .editor-shell {
+      display: flex;
+      background: var(--bg-input);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 195px;
+    }
+
+    .line-numbers {
+      width: 40px;
+      padding: 0.75rem 0;
+      background: #090d16;
+      border-right: 1px solid var(--border-subtle);
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: var(--text-dim);
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .line-num-row {
+      padding-right: 8px;
+      transition: background-color 0.12s ease, color 0.12s ease;
+    }
+
+    .line-num-row.active-line {
+      background: rgba(0, 102, 255, 0.34);
+      color: #99c2ff;
+      font-weight: 800;
+    }
+
+    textarea#code-editor {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      line-height: 1.55;
+      padding: 0.75rem;
+      resize: vertical;
+      min-height: 195px;
+      outline: none;
+      tab-size: 2;
+    }
+
+    .active-line-banner {
+      display: none;
+      margin-top: 0.5rem;
+      padding: 0.38rem 0.7rem;
+      border-radius: 8px;
+      background: rgba(0, 102, 255, 0.16);
+      border: 1px solid rgba(0, 102, 255, 0.45);
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      color: #80b3ff;
+    }
+
+    .active-line-banner.visible {
+      display: block;
+    }
+
+    /* Run / Step / Stop / Clear Controls */
+    .run-controls {
+      margin-top: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+    }
+
+    .btn-run-script {
+      flex: 1;
+      min-width: 150px;
+      background: var(--accent-blue);
+      color: #ffffff;
+      font-weight: 800;
+      font-size: 0.9rem;
+      padding: 0.72rem 1rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 14px rgba(0, 102, 255, 0.4);
+    }
+
+    .btn-run-script:hover:not(:disabled) {
+      background: #1a75ff;
+    }
+
+    .btn-step-script {
+      background: rgba(255, 96, 0, 0.16);
+      color: #ff8c42;
+      border: 1px solid rgba(255, 96, 0, 0.5);
+      font-weight: 800;
+      font-size: 0.84rem;
+      padding: 0.72rem 0.95rem;
+      border-radius: 12px;
+    }
+
+    .btn-step-script:hover:not(:disabled) {
+      background: rgba(255, 96, 0, 0.28);
+      color: #ffffff;
+    }
+
+    .btn-stop-script {
+      display: none;
+      background: var(--accent-orange);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 0.72rem 0.95rem;
+      border-radius: 12px;
+    }
+
+    .btn-stop-script.visible {
+      display: inline-block;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-subtle);
+      font-weight: 700;
+      font-size: 0.82rem;
+      padding: 0.72rem 0.95rem;
+      border-radius: 12px;
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      border-color: var(--border-strong);
+      background: #222e47;
+    }
+
+    /* Compiler & Runtime Output Terminal */
+    .terminal-wrap {
+      margin-top: 0.95rem;
+      background: #080b12;
+      border: 1px solid var(--border-subtle);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .terminal-bar {
+      background: #101624;
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 0.45rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .term-dots {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+    }
+
+    .dot-r { background: #ff6000; }
+    .dot-y { background: #ff944d; }
+    .dot-g { background: #0066ff; }
+
+    .term-title {
+      margin-left: 0.4rem;
+      font-weight: 700;
+    }
+
+    #compiler-status {
+      font-weight: 800;
+      color: #66a3ff;
+    }
+
+    #terminal-output {
+      padding: 0.75rem;
+      height: 225px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .log-line {
+      padding: 0.42rem 0.6rem;
+      border-radius: 8px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-error {
+      color: #ff9e66;
+      background: rgba(255, 96, 0, 0.14);
+      border: 1px solid rgba(255, 96, 0, 0.42);
+    }
+
+    .log-warn {
+      color: #ffc299;
+      background: rgba(255, 96, 0, 0.1);
+      border: 1px solid rgba(255, 96, 0, 0.3);
+    }
+
+    .log-exec {
+      color: #99c2ff;
+      background: rgba(0, 102, 255, 0.12);
+    }
+
+    .log-sys {
+      color: #66a3ff;
+    }
+
+    /* Animations */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    @keyframes crashFlash {
+      0%, 100% { box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35); }
+      50% { box-shadow: 0 0 0 3px var(--accent-orange), 0 0 28px rgba(255, 96, 0, 0.6); }
+    }
+
+    .anim-shake {
+      animation: shake 0.36s ease-in-out;
+    }
+
+    .anim-crash {
+      animation: crashFlash 0.55s ease-in-out;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header: Title, Level Selector Tabs & Reset Bot Button -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">🤖</div>
+        <div class="brand-title-row">
+          <h1>Navigate the Bot — Language Reverse-Engineering Challenge</h1>
+          <span class="badge-student">BOT-OS v1.0</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <nav class="level-tabs" aria-label="Puzzle Levels">
+          <button type="button" id="tab-lvl-1" class="lvl-tab active">
+            <span>1: First Steps</span>
+            <span id="check-lvl-1" class="solved-check" style="display:none;">✓</span>
+          </button>
+          <button type="button" id="tab-lvl-2" class="lvl-tab">
+            <span>2: Hazard Bypass</span>
+            <span id="check-lvl-2" class="solved-check" style="display:none;">✓</span>
+          </button>
+          <button type="button" id="tab-lvl-3" class="lvl-tab">
+            <span>3: Loop Staircase</span>
+            <span id="check-lvl-3" class="solved-check" style="display:none;">✓</span>
+          </button>
+          <button type="button" id="tab-lvl-4" class="lvl-tab">
+            <span>4: Sensor Maze</span>
+            <span id="check-lvl-4" class="solved-check" style="display:none;">✓</span>
+          </button>
+          <button type="button" id="tab-lvl-5" class="lvl-tab">
+            <span>Sandbox</span>
+          </button>
+        </nav>
+
+        <button type="button" id="btn-reset-bot" class="btn-header-reset">↺ Reset Bot</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 2-Column Interactive Workspace -->
+  <main>
+    <!-- Left Panel: 6x6 Coordinate Grid Arena, Telemetry & Sandbox Painter -->
+    <div class="col-stack">
+      <div id="grid-card" class="card">
+        <!-- Status Telemetry Bar -->
+        <div class="telemetry-bar">
+          <div class="stat-item">
+            <span class="stat-label">Position</span>
+            <span id="hud-coords" class="stat-val cyan">(0, 0)</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Facing</span>
+            <span id="hud-dir" class="stat-val">NORTH ▲</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Steps</span>
+            <span id="hud-steps" class="stat-val amber">0</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">Lines / Par</span>
+            <span id="hud-par" class="stat-val emerald">0 / 3</span>
+          </div>
+        </div>
+
+        <!-- Level Mission Banner -->
+        <div class="mission-box">
+          <span id="mission-text" class="mission-text">
+            Navigate from (1, 4) to the Exit Door at (4, 2) around the obstacle.
+          </span>
+          <span id="par-hint" class="par-pill">Par: 3 lines</span>
+        </div>
+
+        <!-- Sandbox Tile Painter (Visible in Sandbox Map) -->
+        <div id="sandbox-bar" class="sandbox-bar">
+          <strong style="color:#99c2ff;">Tile Painter:</strong>
+          <button type="button" id="sb-floor" class="tool-btn">⬜ Open Floor</button>
+          <button type="button" id="sb-wall" class="tool-btn active">🧱 Wall</button>
+          <button type="button" id="sb-hazard" class="tool-btn">⚡ Hazard</button>
+          <button type="button" id="sb-start" class="tool-btn">🤖 Start / Rotate</button>
+          <button type="button" id="sb-exit" class="tool-btn">🚪 Exit Door</button>
+        </div>
+
+        <!-- 6x6 Coordinate Grid Arena (Rows 0-5, Cols 0-5) -->
+        <div class="arena-wrapper">
+          <div class="col-headers">
+            <div></div>
+            <div>0</div>
+            <div>1</div>
+            <div>2</div>
+            <div>3</div>
+            <div>4</div>
+            <div>5</div>
+          </div>
+
+          <div id="grid-rows" class="grid-rows"></div>
+
+          <!-- Level Clear Modal Overlay -->
+          <div id="victory-overlay" class="victory-overlay">
+            <div class="victory-trophy">🏆</div>
+            <h3>Level Clear!</h3>
+            <p style="font-size:0.84rem;color:var(--text-muted);">
+              The robot reached the Exit Door without a single crash.
+            </p>
+            <div class="victory-stats">
+              <div>Code Lines Used: <strong id="win-lines">3</strong> (Par: <strong id="win-par">3</strong>)</div>
+              <div>Total Actions Executed: <strong id="win-steps">6</strong></div>
+              <div id="win-rating" style="color:var(--accent-amber);margin-top:4px;font-weight:800;">★ Optimal Solution!</div>
+            </div>
+            <div class="victory-actions">
+              <button type="button" id="btn-win-replay" class="btn-secondary">↺ Replay Level</button>
+              <button type="button" id="btn-win-next" class="btn-run-script" style="flex:0 auto;padding:0.65rem 1.2rem;">Next Level →</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Speed & Legend Controls -->
+        <div class="arena-controls">
+          <div class="speed-group">
+            <span class="speed-label">Speed:</span>
+            <button type="button" id="spd-normal" class="spd-btn active">Normal</button>
+            <button type="button" id="spd-fast" class="spd-btn">Fast</button>
+            <button type="button" id="spd-instant" class="spd-btn">Instant</button>
+          </div>
+
+          <div class="arena-legend">
+            <span>🤖 Bot</span>
+            <span>🚪 Exit</span>
+            <span>🧱 Wall</span>
+            <span>⚡ Hazard</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Panel: Mission Brief, Naive Probes, Multi-Line Editor & Compiler Terminal -->
+    <div class="col-stack">
+      <div class="card">
+        <div class="prototype-brief">
+          <strong>// UNDOCUMENTED PROTOTYPE BRIEFING</strong>
+          You have been given an undocumented robot prototype. There is no manual. Type commands into the editor, run your code, and read the compiler error diagnostics to reverse-engineer its programming language.
+        </div>
+
+        <div class="console-header">
+          <h2>⌨️ Bot Script Editor</h2>
+          <span id="editor-line-count" class="line-counter-badge">0 lines</span>
+        </div>
+
+        <!-- Naive English Test Probe Buttons -->
+        <div class="probes-box">
+          <span class="probes-label">Test Naive English Probes (Click to insert &amp; inspect compiler errors):</span>
+          <div class="chips-wrap">
+            <button type="button" class="probe-chip" data-probe="go up">go up</button>
+            <button type="button" class="probe-chip" data-probe="move forward">move forward</button>
+            <button type="button" class="probe-chip" data-probe="turn">turn</button>
+            <button type="button" class="probe-chip" data-probe="go around the wall">go around the wall</button>
+          </div>
+        </div>
+
+        <!-- Multi-Line Editor with Line Numbers -->
+        <div class="editor-shell">
+          <div id="line-numbers" class="line-numbers" aria-hidden="true">
+            <div class="line-num-row">1</div>
+          </div>
+          <textarea
+            id="code-editor"
+            spellcheck="false"
+            placeholder="# No manual available. Type an instruction and hit Run Program..."
+          ></textarea>
+        </div>
+
+        <div id="active-line-banner" class="active-line-banner">
+          ▶ Executing Line 1...
+        </div>
+
+        <!-- Run / Step / Stop / Clear Buttons -->
+        <div class="run-controls">
+          <button type="button" id="btn-run-program" class="btn-run-script">▶ Run Program</button>
+          <button type="button" id="btn-step-program" class="btn-step-script">⏭ Step</button>
+          <button type="button" id="btn-stop-program" class="btn-stop-script">■ Stop</button>
+          <button type="button" id="btn-clear-editor" class="btn-secondary">Clear</button>
+        </div>
+
+        <!-- Compiler & Runtime Output Terminal -->
+        <div class="terminal-wrap">
+          <div class="terminal-bar">
+            <div class="term-dots">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+              <span class="term-title">Compiler &amp; Runtime Output</span>
+            </div>
+            <span id="compiler-status">READY</span>
+          </div>
+          <div id="terminal-output" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      // 6x6 Grid Constants (cols 0..5, rows 0..5)
+      const GRID_SIZE = 6;
+      const DIR_NAMES = ["NORTH ▲", "EAST ▶", "SOUTH ▼", "WEST ◀"];
+      const DIR_SHORT = ["N ▲", "E ▶", "S ▼", "W ◀"];
+      const DIR_DELTAS = [
+        { dx: 0, dy: 1 },  // 0: North (row + 1)
+        { dx: 1, dy: 0 },  // 1: East  (col + 1)
+      // 5 Levels (4 Verified Solvable Puzzles + 1 Custom Sandbox)
+      // Note: x = column (0..5), y = row (0..5), displayed as (col, row)
+      const LEVELS = {
+        1: {
+          name: "1: First Steps",
+          mission: "Navigate from (1, 4) to the Exit Door at (4, 2). Turn around the wall at (3, 4).",
+          par: 3,
+          start: { x: 1, y: 4, dir: 1 }, // Col 1, Row 4 facing East
+          exit: { x: 4, y: 2 },          // Col 4, Row 2
+          walls: [
+            { x: 3, y: 4 }               // Single obstacle at Col 3, Row 4
+          ],
+          hazards: [],
+          starterCode: "# Prototype online. No manual found.\n# Press 'Run Program' to test this command and read the compiler error:\ngo up\n"
+        },
+        2: {
+          name: "2: Hazard Bypass",
+          mission: "Navigate the 3-lane corridor from (0, 2) to (5, 2) by routing above or below the center lasers!",
+          par: 6,
+          start: { x: 0, y: 2, dir: 1 }, // Col 0, Row 2 facing East
+          exit: { x: 5, y: 2 },          // Col 5, Row 2
+          walls: [
+            // Top corridor boundary (Row 4) & Bottom corridor boundary (Row 0)
+            // Leaves Rows 1, 2, and 3 completely open across Cols 0..5
+            { x: 0, y: 4 }, { x: 1, y: 4 }, { x: 2, y: 4 }, { x: 3, y: 4 }, { x: 4, y: 4 }, { x: 5, y: 4 },
+            { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }, { x: 4, y: 0 }, { x: 5, y: 0 }
+          ],
+          hazards: [
+            // Center lane hazards at Col 2, Row 2 and Col 3, Row 2
+            // Both Row 3 (above) and Row 1 (below) are open bypass lanes!
+            { x: 2, y: 2 }, { x: 3, y: 2 }
+          ],
+          starterCode: "# Center lane is blocked by lasers! Route above (Row 3) or below (Row 1):\nmove forward 1\n"
+        },
+        3: {
+          name: "3: Loop Staircase",
+          mission: "Climb the staircase from (0, 5) to (5, 0). Can you discover a loop to solve it in 4 lines?",
+          par: 4,
+          start: { x: 0, y: 5, dir: 1 }, // Col 0, Row 5 facing East
+          exit: { x: 5, y: 0 },          // Col 5, Row 0
+          walls: [
+            // Guard walls framing the diagonal staircase (0,5)->(1,5)->(1,4)->(2,4)->...->(5,0)
+            { x: 2, y: 5 }, { x: 3, y: 5 }, { x: 4, y: 5 }, { x: 5, y: 5 },
+            { x: 3, y: 4 }, { x: 4, y: 4 }, { x: 5, y: 4 },
+            { x: 0, y: 3 }, { x: 4, y: 3 }, { x: 5, y: 3 },
+            { x: 0, y: 2 }, { x: 1, y: 2 }, { x: 5, y: 2 },
+            { x: 0, y: 1 }, { x: 1, y: 1 }, { x: 2, y: 1 },
+            { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }
+          ],
+          hazards: [],
+          starterCode: "# Repeating staircase pattern detected! Writing 20 lines is tedious.\n# Experiment to see if the compiler supports repetition:\nmove forward 1\n"
+        },
+        4: {
+          name: "4: Sensor Maze",
+          mission: "Navigate from (0, 3) to (5, 1) around the barriers. Probe the optical sensor for conditional logic!",
+          par: 6,
+          start: { x: 0, y: 3, dir: 1 }, // Col 0, Row 3 facing East
+          exit: { x: 5, y: 1 },          // Col 5, Row 1
+          walls: [
+            // Top & bottom border barriers leaving an open winding route:
+            // (0,3)->(1,3)->(2,3) [wall at (3,3)] -> turn right -> (2,2)->(2,1) [wall at (2,0)] -> turn left -> (3,1)->(4,1)->(5,1)
+            { x: 0, y: 5 }, { x: 1, y: 5 }, { x: 2, y: 5 }, { x: 3, y: 5 }, { x: 4, y: 5 }, { x: 5, y: 5 },
+            { x: 3, y: 3 }, { x: 4, y: 3 },
+            { x: 0, y: 1 }, { x: 1, y: 1 },
+            { x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }, { x: 3, y: 0 }, { x: 4, y: 0 }, { x: 5, y: 0 }
+          ],
+          hazards: [
+            { x: 4, y: 2 }
+          ],
+          starterCode: "# Optical sensor active. Drive forward to inspect collision telemetry:\nmove forward 3\n"
+        },
+        5: {
+          name: "Sandbox",
+          mission: "Click tiles to paint Open Floor, Walls, Hazards, Start, or Exit, then test your script!",
+          par: 0,
+          start: { x: 0, y: 0, dir: 0 },
+          exit: { x: 5, y: 5 },
+          walls: [
+            { x: 2, y: 2 }, { x: 3, y: 3 }
+          ],
+          hazards: [],
+          starterCode: "# Custom Sandbox Map\n"
+        }
+      };
+
+      // Application State
+      const state = {
+        currentLevel: 1,
+        solvedLevels: new Set(),
+        start: { x: 0, y: 0, dir: 0 },
+        bot: { x: 0, y: 0, dir: 0 },
+        exit: { x: 3, y: 3 },
+        walls: [],
+        hazards: [],
+        visited: [],
+        stepsTaken: 0,
+        speed: "normal",
+        sandboxTool: "wall",
+        isRunning: false,
+        abortRequested: false,
+        stepSession: null
+      };
+
+      const dom = {};
+
+      function cacheDOM() {
+        dom.gridRows = document.getElementById("grid-rows");
+        dom.gridCard = document.getElementById("grid-card");
+        dom.hudCoords = document.getElementById("hud-coords");
+        dom.hudDir = document.getElementById("hud-dir");
+        dom.hudSteps = document.getElementById("hud-steps");
+        dom.hudPar = document.getElementById("hud-par");
+        dom.missionText = document.getElementById("mission-text");
+        dom.parHint = document.getElementById("par-hint");
+        dom.sandboxBar = document.getElementById("sandbox-bar");
+        dom.victoryOverlay = document.getElementById("victory-overlay");
+        dom.winLines = document.getElementById("win-lines");
+        dom.winPar = document.getElementById("win-par");
+        dom.winSteps = document.getElementById("win-steps");
+        dom.winRating = document.getElementById("win-rating");
+        dom.codeEditor = document.getElementById("code-editor");
+        dom.lineNumbers = document.getElementById("line-numbers");
+        dom.editorLineCount = document.getElementById("editor-line-count");
+        dom.activeLineBanner = document.getElementById("active-line-banner");
+        dom.btnRun = document.getElementById("btn-run-program");
+        dom.btnStep = document.getElementById("btn-step-program");
+        dom.btnStop = document.getElementById("btn-stop-program");
+        dom.terminalOutput = document.getElementById("terminal-output");
+        dom.compilerStatus = document.getElementById("compiler-status");
+      }
+
+      // Coordinate & Grid Helpers (col x: 0..5, row y: 0..5)
+      function coordStr(x, y) {
+        return "(" + x + ", " + y + ")";
+      }
+
+      function inBounds(x, y) {
+        return x >= 0 && x < GRID_SIZE && y >= 0 && y < GRID_SIZE;
+      }
+
+      function hasWall(x, y) {
+        return state.walls.some(function (w) { return w.x === x && w.y === y; });
+      }
+
+      function hasHazard(x, y) {
+        return state.hazards.some(function (h) { return h.x === x && h.y === y; });
+      }
+
+      function getExecutableLineCount() {
+        const lines = dom.codeEditor.value.split("\n");
+        let count = 0;
+        for (let i = 0; i < lines.length; i++) {
+          const trimmed = lines[i].trim();
+          if (trimmed && !trimmed.startsWith("#") && !trimmed.startsWith("//")) {
+            count++;
+          }
+        }
+        return count;
+      }
+
+      function appendLog(tag, text, kind) {
+        const div = document.createElement("div");
+        div.className = "log-line log-" + (kind || "sys");
+        div.textContent = "[" + tag + "] " + text;
+        dom.terminalOutput.appendChild(div);
+        dom.terminalOutput.scrollTop = dom.terminalOutput.scrollHeight;
+      }
+
+      function setCompilerStatus(text, colorVar) {
+        dom.compilerStatus.textContent = text;
+        dom.compilerStatus.style.color = colorVar;
+      }
+
+      function triggerCardAnim(cls) {
+        dom.gridCard.classList.remove("anim-shake", "anim-crash");
+        void dom.gridCard.offsetWidth;
+        dom.gridCard.classList.add(cls);
+      }
+
+      // Line Numbers & Editor Sync
+      function syncLineNumbers(highlightedLineNum) {
+        const rawLines = dom.codeEditor.value.split("\n");
+        const total = Math.max(rawLines.length, 1);
+        dom.lineNumbers.innerHTML = "";
+        for (let i = 1; i <= total; i++) {
+          const row = document.createElement("div");
+          row.className = "line-num-row" + (highlightedLineNum === i ? " active-line" : "");
+          row.textContent = String(i);
+          dom.lineNumbers.appendChild(row);
+        }
+        const execCount = getExecutableLineCount();
+        const par = LEVELS[state.currentLevel].par;
+        dom.editorLineCount.textContent = execCount + (execCount === 1 ? " line" : " lines");
+        dom.hudPar.textContent = execCount + " / " + par;
+      }
+
+      // Render 6x6 Coordinate Grid Arena (Rows 5 down to 0, Cols 0 to 5)
+      function renderGrid() {
+        dom.gridRows.innerHTML = "";
+        const isSandbox = state.currentLevel === 5;
+
+        for (let y = GRID_SIZE - 1; y >= 0; y--) {
+          const row = document.createElement("div");
+          row.className = "grid-row";
+
+          const rLabel = document.createElement("div");
+          rLabel.className = "row-label";
+          rLabel.textContent = String(y);
+          row.appendChild(rLabel);
+
+          for (let x = 0; x < GRID_SIZE; x++) {
+            const cell = document.createElement("div");
+            const isBot = state.bot.x === x && state.bot.y === y;
+            const isExit = state.exit.x === x && state.exit.y === y;
+            const isW = hasWall(x, y);
+            const isH = hasHazard(x, y);
+            const isVis = state.visited.some(function (v) { return v.x === x && v.y === y; });
+
+            let cls = "cell";
+            if (isSandbox) cls += " sandbox-editable";
+            if (isW) cls += " wall";
+            else if (isH) cls += " hazard";
+            else if (isBot) cls += " bot-here";
+            else if (isExit) cls += " exit";
+            else if (isVis) cls += " visited";
+            cell.className = cls;
+
+            const cTag = document.createElement("span");
+            cTag.className = "cell-coord";
+            cTag.textContent = x + "," + y;
+            cell.appendChild(cTag);
+
+            if (isBot) {
+              const sprite = document.createElement("div");
+              sprite.className = "bot-sprite";
+
+              const dirBadge = document.createElement("span");
+              dirBadge.className = "bot-dir-badge";
+              dirBadge.textContent = DIR_SHORT[state.bot.dir];
+
+              const emoji = document.createElement("span");
+              emoji.className = "bot-emoji";
+              emoji.textContent = "🤖";
+
+              sprite.appendChild(dirBadge);
+              sprite.appendChild(emoji);
+              cell.appendChild(sprite);
+            } else if (isExit) {
+              const exitEl = document.createElement("span");
+              exitEl.className = "tile-emoji";
+              exitEl.textContent = "🚪";
+              cell.appendChild(exitEl);
+            } else if (isW) {
+              const wallEl = document.createElement("span");
+              wallEl.className = "tile-emoji";
+              wallEl.textContent = "🧱";
+              cell.appendChild(wallEl);
+            } else if (isH) {
+              const hazEl = document.createElement("span");
+              hazEl.className = "tile-emoji";
+              hazEl.textContent = "⚡";
+              cell.appendChild(hazEl);
+            } else if (isVis) {
+              const dot = document.createElement("span");
+              dot.className = "trail-dot";
+              cell.appendChild(dot);
+            }
+
+            if (isSandbox) {
+              cell.addEventListener("click", function () {
+                handleSandboxTileClick(x, y);
+              });
+            }
+
+            row.appendChild(cell);
+          }
+          dom.gridRows.appendChild(row);
+        }
+      }
+
+      function updateHUD() {
+        dom.hudCoords.textContent = coordStr(state.bot.x, state.bot.y);
+        dom.hudDir.textContent = DIR_NAMES[state.bot.dir];
+        dom.hudSteps.textContent = String(state.stepsTaken);
+        syncLineNumbers(null);
+      }
+
+      // Level Loading & Resetting
+      function loadLevel(lvlNum, loadStarter) {
+        const preset = LEVELS[lvlNum];
+        if (!preset) return;
+
+        state.abortRequested = true;
+        state.isRunning = false;
+        state.stepSession = null;
+        state.currentLevel = lvlNum;
+        state.start = { x: preset.start.x, y: preset.start.y, dir: preset.start.dir };
+        state.exit = { x: preset.exit.x, y: preset.exit.y };
+        state.walls = preset.walls.map(function (w) { return { x: w.x, y: w.y }; });
+        state.hazards = preset.hazards.map(function (h) { return { x: h.x, y: h.y }; });
+
+        [1, 2, 3, 4, 5].forEach(function (n) {
+          const tab = document.getElementById("tab-lvl-" + n);
+          if (tab) tab.classList.toggle("active", n === lvlNum);
+        });
+
+        dom.sandboxBar.classList.toggle("visible", lvlNum === 5);
+        dom.missionText.textContent = preset.mission;
+        dom.parHint.textContent = lvlNum === 5 ? "Custom Mode" : "Par: " + preset.par + " lines";
+
+        if (loadStarter !== false) {
+          dom.codeEditor.value = preset.starterCode;
+        }
+
+        resetBot(false);
+        dom.terminalOutput.innerHTML = "";
+        appendLog("BOOT", "BOT-OS v1.0 kernel loaded. No manual found. Type instructions and run your script to inspect compiler diagnostics.", "sys");
+      }
+
+      function resetBot(announce) {
+        state.abortRequested = true;
+        state.isRunning = false;
+        state.stepSession = null;
+        state.bot = { x: state.start.x, y: state.start.y, dir: state.start.dir };
+        state.visited = [{ x: state.start.x, y: state.start.y }];
+        state.stepsTaken = 0;
+
+        dom.victoryOverlay.classList.remove("visible");
+        dom.activeLineBanner.classList.remove("visible");
+        dom.btnRun.disabled = false;
+        dom.btnStep.disabled = false;
+        dom.btnStop.classList.remove("visible");
+        setCompilerStatus("READY", "#66a3ff");
+
+        renderGrid();
+        updateHUD();
+        if (announce) {
+          appendLog("RESET", "Bot returned to Start " + coordStr(state.start.x, state.start.y) + " facing " + DIR_NAMES[state.start.dir] + ".", "sys");
+        }
+      }
+
+      // Sandbox Tile Painter
+      function setSandboxTool(tool) {
+        state.sandboxTool = tool;
+        ["floor", "wall", "hazard", "start", "exit"].forEach(function (t) {
+          const btn = document.getElementById("sb-" + t);
+          if (btn) btn.classList.toggle("active", t === tool);
+        });
+      }
+
+      function handleSandboxTileClick(x, y) {
+        if (state.currentLevel !== 5 || state.isRunning) return;
+
+        if (state.sandboxTool === "floor") {
+          if ((x === state.start.x && y === state.start.y) || (x === state.exit.x && y === state.exit.y)) return;
+          state.walls = state.walls.filter(function (w) { return !(w.x === x && w.y === y); });
+          state.hazards = state.hazards.filter(function (h) { return !(h.x === x && h.y === y); });
+        } else if (state.sandboxTool === "wall") {
+          if ((x === state.start.x && y === state.start.y) || (x === state.exit.x && y === state.exit.y)) return;
+          state.hazards = state.hazards.filter(function (h) { return !(h.x === x && h.y === y); });
+          const idx = state.walls.findIndex(function (w) { return w.x === x && w.y === y; });
+          if (idx > -1) state.walls.splice(idx, 1);
+          else state.walls.push({ x: x, y: y });
+        } else if (state.sandboxTool === "hazard") {
+          if ((x === state.start.x && y === state.start.y) || (x === state.exit.x && y === state.exit.y)) return;
+          state.walls = state.walls.filter(function (w) { return !(w.x === x && w.y === y); });
+          const idx = state.hazards.findIndex(function (h) { return h.x === x && h.y === y; });
+          if (idx > -1) state.hazards.splice(idx, 1);
+          else state.hazards.push({ x: x, y: y });
+        } else if (state.sandboxTool === "start") {
+          if (hasWall(x, y) || hasHazard(x, y) || (x === state.exit.x && y === state.exit.y)) return;
+          if (x === state.start.x && y === state.start.y) {
+            state.start.dir = (state.start.dir + 1) % 4;
+          } else {
+            state.start = { x: x, y: y, dir: state.start.dir };
+          }
+          state.bot = { x: state.start.x, y: state.start.y, dir: state.start.dir };
+          state.visited = [{ x: state.start.x, y: state.start.y }];
+        } else if (state.sandboxTool === "exit") {
+          if (hasWall(x, y) || hasHazard(x, y) || (x === state.start.x && y === state.start.y)) return;
+          state.exit = { x: x, y: y };
+        }
+
+        renderGrid();
+        updateHUD();
+      }
+
+      // =========================================================================
+      // STRICT COMPILER & DETECTIVE-STYLE DIAGNOSTIC PARSER
+      // =========================================================================
+      function compileScript(rawText) {
+        const rawLines = rawText.split("\n");
+        const tokens = [];
+
+        for (let i = 0; i < rawLines.length; i++) {
+          const lineNum = i + 1;
+          const noComment = rawLines[i].replace(/#.*$/, "").replace(/\/\/.*$/, "");
+          if (!noComment.trim()) continue;
+          const indent = noComment.match(/^\s*/)[0].length;
+          tokens.push({
+            lineNum: lineNum,
+            indent: indent,
+            raw: noComment.trim(),
+            lower: noComment.trim().toLowerCase()
+          });
+        }
+
+        if (tokens.length === 0) {
+          return { empty: true };
+        }
+
+        let idx = 0;
+
+        function parseBlock(expectedIndent) {
+          const plan = [];
+
+          while (idx < tokens.length) {
+            const tok = tokens[idx];
+            if (tok.indent < expectedIndent) {
+              break;
+            }
+            if (tok.indent > expectedIndent) {
+              return {
+                errorType: "IndentationError",
+                lineNum: tok.lineNum,
+                message:
+                  "IndentationError on Line " + tok.lineNum + ": Unexpected indentation before '" + tok.raw + "'.\n" +
+                  "  -> Clue: Only indent lines (using 2 spaces or Tab) inside a 'repeat <N> times:' or 'if wall ahead:' block."
+              };
+            }
+
+            // 1. Loop Block: repeat <N> times:
+            if (/^repeat\b/.test(tok.lower)) {
+              const validRepeat = tok.lower.match(/^repeat\s+(-?\d+)\s+times\s*:$/);
+              if (!validRepeat) {
+                return {
+                  errorType: "SyntaxError",
+                  lineNum: tok.lineNum,
+                  message:
+                    "SyntaxError on Line " + tok.lineNum + ": Malformed loop header '" + tok.raw + "'.\n" +
+                    "  -> Clue: Loops require exact syntax 'repeat <N> times:' followed by indented commands on the next line(s)."
+                };
+              }
+              const count = parseInt(validRepeat[1], 10);
+              if (count < 1 || count > 30) {
+                return {
+                  errorType: "ValueError",
+                  lineNum: tok.lineNum,
+                  message:
+                    "ValueError on Line " + tok.lineNum + ": Invalid repeat count '" + count + "'.\n" +
+                    "  -> Clue: Loop iterations must be an integer between 1 and 30."
+                };
+              }
+              idx++;
+              if (idx >= tokens.length || tokens[idx].indent <= expectedIndent) {
+                return {
+                  errorType: "IndentationError",
+                  lineNum: tok.lineNum,
+                  message:
+                    "IndentationError on Line " + tok.lineNum + ": Expected an indented command block after '" + tok.raw + "'.\n" +
+                    "  -> Clue: Indent the lines you want to repeat by 2 spaces (or press Tab)."
+                };
+              }
+              const childIndent = tokens[idx].indent;
+              const bodyRes = parseBlock(childIndent);
+              if (bodyRes.errorType) return bodyRes;
+
+              for (let r = 0; r < count; r++) {
+                for (let b = 0; b < bodyRes.plan.length; b++) {
+                  plan.push({
+                    lineNum: bodyRes.plan[b].lineNum,
+                    text: bodyRes.plan[b].text,
+                    actions: bodyRes.plan[b].actions
+                  });
+                }
+              }
+              continue;
+            }
+
+            // 2. Optical Sensor Conditional: if wall ahead: ... else: ...
+            if (/^if\b/.test(tok.lower)) {
+              const inlineIfElse = tok.lower.match(/^if\s+wall\s+ahead\s*:\s*(.+?)\s+else\s*:\s*(.+)$/);
+              const inlineIfOnly = !inlineIfElse && tok.lower.match(/^if\s+wall\s+ahead\s*:\s*(.+)$/);
+              const blockIfHeader = tok.lower.match(/^if\s+wall\s+ahead\s*:$/);
+
+              if (inlineIfElse) {
+                const trueCmd = parseSingleAtomic(inlineIfElse[1].trim(), tok.lineNum);
+                if (trueCmd.errorType) return trueCmd;
+                const falseCmd = parseSingleAtomic(inlineIfElse[2].trim(), tok.lineNum);
+                if (falseCmd.errorType) return falseCmd;
+
+                plan.push({
+                  lineNum: tok.lineNum,
+                  text: tok.raw,
+                  actions: [{
+                    type: "IF_WALL",
+                    trueActions: trueCmd.actions,
+                    falseActions: falseCmd.actions
+                  }]
+                });
+                idx++;
+                continue;
+              } else if (inlineIfOnly) {
+                const trueCmd = parseSingleAtomic(inlineIfOnly[1].trim(), tok.lineNum);
+                if (trueCmd.errorType) return trueCmd;
+
+                plan.push({
+                  lineNum: tok.lineNum,
+                  text: tok.raw,
+                  actions: [{
+                    type: "IF_WALL",
+                    trueActions: trueCmd.actions,
+                    falseActions: []
+                  }]
+                });
+                idx++;
+                continue;
+              } else if (blockIfHeader) {
+                idx++;
+                if (idx >= tokens.length || tokens[idx].indent <= expectedIndent) {
+                  return {
+                    errorType: "IndentationError",
+                    lineNum: tok.lineNum,
+                    message:
+                      "IndentationError on Line " + tok.lineNum + ": Expected an indented command after '" + tok.raw + "'.\n" +
+                      "  -> Clue: Indent the action to execute when a wall is detected directly ahead."
+                  };
+                }
+                const trueBlock = parseBlock(tokens[idx].indent);
+                if (trueBlock.errorType) return trueBlock;
+
+                let falseActions = [];
+                if (idx < tokens.length && tokens[idx].indent === expectedIndent && /^else\s*:$/.test(tokens[idx].lower)) {
+                  const elseLine = tokens[idx].lineNum;
+                  idx++;
+                  if (idx >= tokens.length || tokens[idx].indent <= expectedIndent) {
+                    return {
+                      errorType: "IndentationError",
+                      lineNum: elseLine,
+                      message:
+                        "IndentationError on Line " + elseLine + ": Expected an indented command after 'else:'.\n" +
+                        "  -> Clue: Indent the fallback action to execute when the path ahead is clear."
+                    };
+                  }
+                  const falseBlock = parseBlock(tokens[idx].indent);
+                  if (falseBlock.errorType) return falseBlock;
+                  falseBlock.plan.forEach(function (item) {
+                    falseActions = falseActions.concat(item.actions);
+                  });
+                }
+
+                let trueActions = [];
+                trueBlock.plan.forEach(function (item) {
+                  trueActions = trueActions.concat(item.actions);
+                });
+
+                plan.push({
+                  lineNum: tok.lineNum,
+                  text: tok.raw,
+                  actions: [{
+                    type: "IF_WALL",
+                    trueActions: trueActions,
+                    falseActions: falseActions
+                  }]
+                });
+                continue;
+              } else {
+                return {
+                  errorType: "SyntaxError",
+                  lineNum: tok.lineNum,
+                  message:
+                    "SyntaxError on Line " + tok.lineNum + ": Invalid sensor condition '" + tok.raw + "'.\n" +
+                    "  -> Clue: The optical sensor only understands 'if wall ahead: <command> else: <command>'."
+                };
+              }
+            }
+
+            // 3. Single Atomic Command
+            const parsed = parseSingleAtomic(tok.lower, tok.lineNum, tok.raw);
+            if (parsed.errorType) return parsed;
+
+            plan.push({
+              lineNum: tok.lineNum,
+              text: tok.raw,
+              actions: parsed.actions
+            });
+            idx++;
+          }
+
+          return { plan: plan };
+        }
+
+        return parseBlock(0);
+      }
+
+      // Single-Command Parser with Detective Diagnostics
+      function parseSingleAtomic(lower, lineNum, originalRaw) {
+        const displayRaw = originalRaw || lower;
+
+        // 1. High-level human abstractions -> AbstractionError
+        const abstractMatch = lower.match(/\b(around|avoid|dodge|bypass|find|solve|escape|exit|goal|maze|path)\b/);
+        if (abstractMatch) {
+          return {
+            errorType: "AbstractionError",
+            lineNum: lineNum,
+            message:
+              "AbstractionError on Line " + lineNum + ": Cannot compile high-level goal '" + displayRaw + "'.\n" +
+              "  -> Clue: The bot has no pathfinding AI. Break your plan down into step-by-step movement and rotation primitives."
+          };
+        }
+
+        // 2. Cardinal / GPS directions -> OrientationError
+        const cardinalMatch = lower.match(/\b(up|down|north|south|east|west)\b/);
+        if (cardinalMatch) {
+          return {
+            errorType: "OrientationError",
+            lineNum: lineNum,
+            message:
+              "OrientationError on Line " + lineNum + ": Unknown direction '" + cardinalMatch[1] + "' in '" + displayRaw + "'.\n" +
+              "  -> Clue: This prototype has no compass/GPS. It only moves relative to its facing direction ('forward' or 'backward') and rotates ('turn left' / 'turn right')."
+          };
+        }
+
+        // Bare 'left' / 'right' without 'turn' -> OrientationError
+        const bareSideMatch = lower.match(/^(left|right)(?:\s+-?\d+)?$/);
+        if (bareSideMatch) {
+          return {
+            errorType: "OrientationError",
+            lineNum: lineNum,
+            message:
+              "OrientationError on Line " + lineNum + ": Ambiguous side '" + bareSideMatch[1] + "' in '" + displayRaw + "'.\n" +
+              "  -> Clue: The bot cannot strafe sideways. To change heading, use 'turn left' or 'turn right'."
+          };
+        }
+
+        // 3. Bare 'turn' / 'rotate' -> SyntaxError
+        if (/^(turn|rotate)$/.test(lower)) {
+          return {
+            errorType: "SyntaxError",
+            lineNum: lineNum,
+            message:
+              "SyntaxError on Line " + lineNum + ": Incomplete rotation command '" + displayRaw + "'.\n" +
+              "  -> Clue: Specify rotation direction using 'turn left' or 'turn right'."
+          };
+        }
+
+        // Valid rotations
+        if (lower === "turn left") {
+          return { actions: [{ type: "TURN_LEFT" }] };
+        }
+        if (lower === "turn right") {
+          return { actions: [{ type: "TURN_RIGHT" }] };
+        }
+
+        // 4. Vague movement without step distance -> SyntaxError
+        if (/^(move|go|walk|step)(\s+(forward|backward|back))?$/.test(lower)) {
+          return {
+            errorType: "SyntaxError",
+            lineNum: lineNum,
+            message:
+              "SyntaxError on Line " + lineNum + ": Missing distance parameter in '" + displayRaw + "'.\n" +
+              "  -> Clue: Linear motion requires exact syntax 'move <forward|backward> <steps>' (for example, specifying a tile count)."
+          };
+        }
+
+        // Wrong motion verb (e.g. 'go forward 3') -> SyntaxError
+        const wrongVerbMatch = lower.match(/^(?:go|walk|step)\s+(forward|backward)\s+(-?\d+)$/);
+        if (wrongVerbMatch) {
+          return {
+            errorType: "SyntaxError",
+            lineNum: lineNum,
+            message:
+              "SyntaxError on Line " + lineNum + ": Unrecognized motion verb in '" + displayRaw + "'.\n" +
+              "  -> Clue: Replace the verb with 'move' -> 'move " + wrongVerbMatch[1] + " " + wrongVerbMatch[2] + "'."
+          };
+        }
+
+        // Valid forward/backward movement with range validation -> ValueError
+        const validMove = lower.match(/^move\s+(forward|backward)\s+(-?\d+)$/);
+        if (validMove) {
+          const dirWord = validMove[1];
+          const steps = parseInt(validMove[2], 10);
+          if (steps < 1 || steps > 20) {
+            return {
+              errorType: "ValueError",
+              lineNum: lineNum,
+              message:
+                "ValueError on Line " + lineNum + ": Step count '" + steps + "' out of range.\n" +
+                "  -> Clue: Distance parameter must be a positive integer between 1 and 20."
+            };
+          }
+          const actionType = dirWord === "forward" ? "STEP_FWD" : "STEP_BACK";
+          const actions = [];
+          for (let i = 0; i < steps; i++) {
+            actions.push({ type: actionType });
+          }
+          return { actions: actions };
+        }
+
+        // Fallback Unknown Instruction -> SyntaxError
+        return {
+          errorType: "SyntaxError",
+          lineNum: lineNum,
+          message:
+            "SyntaxError on Line " + lineNum + ": Unrecognized instruction '" + displayRaw + "'.\n" +
+            "  -> Clue: Valid atomic primitives follow 'move <forward|backward> <steps>' or 'turn <left|right>'."
+        };
+      }
+
+      // Execute Single Atomic Action
+      function isAheadBlocked() {
+        const d = DIR_DELTAS[state.bot.dir];
+        const nx = state.bot.x + d.dx;
+        const ny = state.bot.y + d.dy;
+        return !inBounds(nx, ny) || hasWall(nx, ny) || hasHazard(nx, ny);
+      }
+
+      function executeAtomicAction(action, lineNum) {
+        if (action.type === "TURN_LEFT") {
+          state.bot.dir = (state.bot.dir + 3) % 4;
+          state.stepsTaken++;
+          appendLog("L" + lineNum, "Executed 'turn left' -> Facing " + DIR_NAMES[state.bot.dir], "exec");
+          return "OK";
+        }
+        if (action.type === "TURN_RIGHT") {
+          state.bot.dir = (state.bot.dir + 1) % 4;
+          state.stepsTaken++;
+          appendLog("L" + lineNum, "Executed 'turn right' -> Facing " + DIR_NAMES[state.bot.dir], "exec");
+          return "OK";
+        }
+        if (action.type === "IF_WALL") {
+          const blocked = isAheadBlocked();
+          const branch = blocked ? action.trueActions : action.falseActions;
+          appendLog("L" + lineNum, "Optical Sensor: " + (blocked ? "WALL AHEAD (True branch)" : "PATH CLEAR (False branch)"), "sys");
+          for (let i = 0; i < branch.length; i++) {
+            const res = executeAtomicAction(branch[i], lineNum);
+            if (res !== "OK") return res;
+          }
+          return "OK";
+        }
+        if (action.type === "STEP_FWD" || action.type === "STEP_BACK") {
+          const mult = action.type === "STEP_FWD" ? 1 : -1;
+          const d = DIR_DELTAS[state.bot.dir];
+          const nx = state.bot.x + d.dx * mult;
+          const ny = state.bot.y + d.dy * mult;
+
+          if (!inBounds(nx, ny)) {
+            const sensorHint = state.currentLevel === 4
+              ? "\n  -> Sensor Telemetry: Optical sensor supports 'if wall ahead: <command> else: <command>'."
+              : "\n  -> Clue: Count grid coordinates (0–5) carefully before moving.";
+            return {
+              crash: true,
+              msg:
+                "CollisionCrash on Line " + lineNum + ": Arena boundary impact at " + coordStr(state.bot.x, state.bot.y) + "!\n" +
+                "  -> System rebooting bot to Start " + coordStr(state.start.x, state.start.y) + "..." + sensorHint
+            };
+          }
+          if (hasWall(nx, ny)) {
+            const sensorHint = state.currentLevel === 4
+              ? "\n  -> Sensor Telemetry: Wall detected at " + coordStr(nx, ny) + "! Try conditional branching: 'if wall ahead: <command> else: <command>'."
+              : "\n  -> Clue: Wall at " + coordStr(nx, ny) + " blocked movement. Turn before advancing.";
+            return {
+              crash: true,
+              msg:
+                "CollisionCrash on Line " + lineNum + ": Hull impact against wall at " + coordStr(nx, ny) + "!\n" +
+                "  -> System rebooting bot to Start " + coordStr(state.start.x, state.start.y) + "..." + sensorHint
+            };
+          }
+          if (hasHazard(nx, ny)) {
+            return {
+              crash: true,
+              msg:
+                "CollisionCrash on Line " + lineNum + ": High-voltage hazard triggered at " + coordStr(nx, ny) + "!\n" +
+                "  -> System rebooting bot to Start " + coordStr(state.start.x, state.start.y) + "..."
+            };
+          }
+
+          state.bot.x = nx;
+          state.bot.y = ny;
+          state.stepsTaken++;
+          if (!state.visited.some(function (v) { return v.x === nx && v.y === ny; })) {
+            state.visited.push({ x: nx, y: ny });
+          }
+          appendLog("L" + lineNum, "Moved to " + coordStr(nx, ny), "exec");
+
+          if (nx === state.exit.x && ny === state.exit.y) {
+            return "WIN";
+          }
+          return "OK";
+        }
+        return "OK";
+      }
+
+      function handleCrashReboot(crashMsg) {
+        state.isRunning = false;
+        state.stepSession = null;
+        dom.btnRun.disabled = false;
+        dom.btnStep.disabled = false;
+        dom.btnStop.classList.remove("visible");
+        dom.activeLineBanner.classList.remove("visible");
+        setCompilerStatus("COLLISION CRASH", "#ff6000");
+        triggerCardAnim("anim-crash");
+        appendLog("RUNTIME", crashMsg, "error");
+
+        setTimeout(function () {
+          if (!state.isRunning) {
+            state.bot = { x: state.start.x, y: state.start.y, dir: state.start.dir };
+            state.visited = [{ x: state.start.x, y: state.start.y }];
+            state.stepsTaken = 0;
+            renderGrid();
+            updateHUD();
+            syncLineNumbers(null);
+          }
+        }, 900);
+      }
+
+      // Run Full Multi-Line Program
+      async function runStudentProgram() {
+        if (state.isRunning) return;
+
+        resetBot(false);
+        dom.terminalOutput.innerHTML = "";
+
+        const compiled = compileScript(dom.codeEditor.value);
+        if (compiled.empty) {
+          appendLog("HINT", "Editor is empty. Type a command (or click one of the probe buttons above) and press Run Program.", "warn");
+          return;
+        }
+        if (compiled.errorType) {
+          triggerCardAnim("anim-shake");
+          syncLineNumbers(compiled.lineNum);
+          setCompilerStatus(compiled.errorType.toUpperCase(), "#ff6000");
+          appendLog("COMPILER", compiled.message, "error");
+          return;
+        }
+
+        const plan = compiled.plan;
+        state.isRunning = true;
+        state.abortRequested = false;
+        dom.btnRun.disabled = true;
+        dom.btnStep.disabled = true;
+        dom.btnStop.classList.add("visible");
+        dom.activeLineBanner.classList.add("visible");
+        setCompilerStatus("RUNNING...", "#ff8533");
+        appendLog("COMPILER", "Compilation succeeded (" + plan.length + " instruction block(s)). Executing...", "sys");
+
+        const execLines = getExecutableLineCount();
+        if ((state.currentLevel === 2 || state.currentLevel === 3) && execLines >= 5) {
+          appendLog(
+            "OPTIMIZER HINT",
+            "Repetitive sequence detected (" + execLines + " lines).\n  -> Clue: Group repeated commands using 'repeat <N> times:' followed by indented lines.",
+            "warn"
+          );
+        }
+
+        const delayMs = SPEEDS[state.speed] || 340;
+
+        for (let p = 0; p < plan.length; p++) {
+          if (state.abortRequested) break;
+
+          const item = plan[p];
+          syncLineNumbers(item.lineNum);
+          dom.activeLineBanner.textContent = "▶ Executing Line " + item.lineNum + ": " + item.text;
+
+          for (let a = 0; a < item.actions.length; a++) {
+            if (state.abortRequested) break;
+
+            const result = executeAtomicAction(item.actions[a], item.lineNum);
+            renderGrid();
+            updateHUD();
+
+            if (result && result.crash) {
+              handleCrashReboot(result.msg);
+              return;
+            }
+
+            if (result === "WIN") {
+              state.isRunning = false;
+              dom.btnRun.disabled = false;
+              dom.btnStep.disabled = false;
+              dom.btnStop.classList.remove("visible");
+              dom.activeLineBanner.classList.remove("visible");
+              syncLineNumbers(null);
+              handleLevelVictory(execLines);
+              return;
+            }
+
+            await new Promise(function (resolve) { setTimeout(resolve, delayMs); });
+          }
+        }
+
+        if (!state.abortRequested) {
+          state.isRunning = false;
+          dom.btnRun.disabled = false;
+          dom.btnStep.disabled = false;
+          dom.btnStop.classList.remove("visible");
+          dom.activeLineBanner.classList.remove("visible");
+          syncLineNumbers(null);
+          setCompilerStatus("INCOMPLETE PATH", "#ff8533");
+          appendLog(
+            "IncompletePathWarning",
+            "Program terminated at " + coordStr(state.bot.x, state.bot.y) + ", but Exit Door is at " + coordStr(state.exit.x, state.exit.y) + ".\n" +
+            "  -> Clue: Add more movement/rotation steps to reach the Exit Door.",
+            "warn"
+          );
+        }
+      }
+
+      // Single-Step Debugger (Step Button)
+      function stepStudentProgram() {
+        if (state.isRunning) return;
+
+        if (!state.stepSession) {
+          resetBot(false);
+          dom.terminalOutput.innerHTML = "";
+          const compiled = compileScript(dom.codeEditor.value);
+          if (compiled.empty) {
+            appendLog("HINT", "Editor is empty. Type an instruction first.", "warn");
+            return;
+          }
+          if (compiled.errorType) {
+            triggerCardAnim("anim-shake");
+            syncLineNumbers(compiled.lineNum);
+            setCompilerStatus(compiled.errorType.toUpperCase(), "#ff6000");
+            appendLog("COMPILER", compiled.message, "error");
+            return;
+          }
+          state.stepSession = {
+            plan: compiled.plan,
+            planIdx: 0,
+            actionIdx: 0
+          };
+          dom.activeLineBanner.classList.add("visible");
+          setCompilerStatus("STEPPING...", "#66a3ff");
+          appendLog("STEPPER", "Single-step mode active. Click 'Step' again to execute the next action.", "sys");
+        }
+
+        const sess = state.stepSession;
+        if (sess.planIdx >= sess.plan.length) {
+          state.stepSession = null;
+          dom.activeLineBanner.classList.remove("visible");
+          syncLineNumbers(null);
+          setCompilerStatus("INCOMPLETE PATH", "#ff8533");
+          appendLog(
+            "IncompletePathWarning",
+            "Program terminated at " + coordStr(state.bot.x, state.bot.y) + ", but Exit Door is at " + coordStr(state.exit.x, state.exit.y) + ".",
+            "warn"
+          );
+          return;
+        }
+
+        const item = sess.plan[sess.planIdx];
+        syncLineNumbers(item.lineNum);
+        dom.activeLineBanner.textContent = "⏭ Stepping Line " + item.lineNum + ": " + item.text;
+
+        const action = item.actions[sess.actionIdx];
+        const result = executeAtomicAction(action, item.lineNum);
+        renderGrid();
+        updateHUD();
+
+        if (result && result.crash) {
+          handleCrashReboot(result.msg);
+          return;
+        }
+
+        if (result === "WIN") {
+          state.stepSession = null;
+          dom.activeLineBanner.classList.remove("visible");
+          syncLineNumbers(null);
+          handleLevelVictory(getExecutableLineCount());
+          return;
+        }
+
+        sess.actionIdx++;
+        if (sess.actionIdx >= item.actions.length) {
+          sess.planIdx++;
+          sess.actionIdx = 0;
+        }
+      }
+
+      function handleLevelVictory(linesUsed) {
+        setCompilerStatus("SOLVED!", "#ff6000");
+        appendLog("VICTORY", "Exit Door reached in " + linesUsed + " line(s) and " + state.stepsTaken + " action(s)!", "exec");
+
+        if (state.currentLevel <= 4) {
+          state.solvedLevels.add(state.currentLevel);
+          const badge = document.getElementById("check-lvl-" + state.currentLevel);
+          if (badge) badge.style.display = "inline-flex";
+        }
+
+        const par = LEVELS[state.currentLevel].par;
+        dom.winLines.textContent = String(linesUsed);
+        dom.winPar.textContent = state.currentLevel === 5 ? "N/A (Sandbox)" : String(par);
+        dom.winSteps.textContent = String(state.stepsTaken);
+
+        if (state.currentLevel === 5) {
+          dom.winRating.textContent = "★ Custom Map Solved!";
+        } else if (linesUsed <= par) {
+          dom.winRating.textContent = "★ Optimal Code! (At or Under Par)";
+        } else {
+          dom.winRating.textContent = "✓ Solved! (Can you optimize to " + par + " lines?)";
+        }
+
+        dom.victoryOverlay.classList.add("visible");
+      }
+
+      // Speed Selector
+      function setSpeed(spd) {
+        state.speed = spd;
+        ["normal", "fast", "instant"].forEach(function (s) {
+          const btn = document.getElementById("spd-" + s);
+          if (btn) btn.classList.toggle("active", s === spd);
+        });
+      }
+
+      // Bind All Interactive Controls
+      function bindEvents() {
+        [1, 2, 3, 4, 5].forEach(function (n) {
+          const tab = document.getElementById("tab-lvl-" + n);
+          if (tab) {
+            tab.addEventListener("click", function () {
+              loadLevel(n, true);
+            });
+          }
+        });
+        document.getElementById("sb-floor").addEventListener("click", function () { setSandboxTool("floor"); });
+        document.getElementById("sb-wall").addEventListener("click", function () { setSandboxTool("wall"); });
+        document.getElementById("sb-hazard").addEventListener("click", function () { setSandboxTool("hazard"); });
+        document.getElementById("sb-start").addEventListener("click", function () { setSandboxTool("start"); });
+        document.getElementById("sb-exit").addEventListener("click", function () { setSandboxTool("exit"); });
+
+        document.getElementById("btn-reset-bot").addEventListener("click", function () {
+          resetBot(true);
+        });
+        document.getElementById("spd-normal").addEventListener("click", function () { setSpeed("normal"); });
+        document.getElementById("spd-fast").addEventListener("click", function () { setSpeed("fast"); });
+        document.getElementById("spd-instant").addEventListener("click", function () { setSpeed("instant"); });
+
+        dom.codeEditor.addEventListener("input", function () {
+          state.stepSession = null;
+          syncLineNumbers(null);
+        });
+        dom.codeEditor.addEventListener("scroll", function () {
+          dom.lineNumbers.scrollTop = dom.codeEditor.scrollTop;
+        });
+        dom.codeEditor.addEventListener("keydown", function (e) {
+          if (e.key === "Tab") {
+            e.preventDefault();
+            const start = dom.codeEditor.selectionStart;
+            const end = dom.codeEditor.selectionEnd;
+            dom.codeEditor.value = dom.codeEditor.value.substring(0, start) + "  " + dom.codeEditor.value.substring(end);
+            dom.codeEditor.selectionStart = dom.codeEditor.selectionEnd = start + 2;
+            syncLineNumbers(null);
+          }
+        });
+
+        // Naive English Test Probe Chips
+        const probes = document.querySelectorAll(".probe-chip");
+        probes.forEach(function (chip) {
+          chip.addEventListener("click", function () {
+            const phrase = chip.getAttribute("data-probe") || "";
+            dom.codeEditor.value = phrase + "\n";
+            state.stepSession = null;
+            syncLineNumbers(null);
+            dom.codeEditor.focus();
+          });
+        });
+
+        dom.btnRun.addEventListener("click", runStudentProgram);
+        dom.btnStep.addEventListener("click", stepStudentProgram);
+
+        dom.btnStop.addEventListener("click", function () {
+          state.abortRequested = true;
+          state.isRunning = false;
+          state.stepSession = null;
+          dom.btnRun.disabled = false;
+          dom.btnStep.disabled = false;
+          dom.btnStop.classList.remove("visible");
+          dom.activeLineBanner.classList.remove("visible");
+          syncLineNumbers(null);
+          setCompilerStatus("STOPPED", "#ff8533");
+          appendLog("STOP", "Execution halted by user.", "warn");
+        });
+
+        document.getElementById("btn-clear-editor").addEventListener("click", function () {
+          dom.codeEditor.value = "";
+          state.stepSession = null;
+          syncLineNumbers(null);
+          dom.codeEditor.focus();
+        });
+
+        document.getElementById("btn-win-replay").addEventListener("click", function () {
+          resetBot(true);
+        });
+
+        document.getElementById("btn-win-next").addEventListener("click", function () {
+          const next = state.currentLevel < 5 ? state.currentLevel + 1 : 1;
+          loadLevel(next, true);
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", function () {
+        cacheDOM();
+        bindEvents();
+        loadLevel(1, true);
+      });
+    })();
+  </script>
+</body>
+</html>
